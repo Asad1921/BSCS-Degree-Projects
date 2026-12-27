@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MerkleGuard - Merkle Tree Data Integrity Verifier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#ffffff; --ink:#0f1b2d; --mute:#5b6678; --line:#dfe4ec; --soft:#f4f6fa;
+  --navy:#12305c; --blue:#1f5fbf; --blue-soft:#e8f0fc; --red:#c0392b; --red-soft:#fdecea;
+  --green:#1e8a4c; --green-soft:#e6f5ec; --amber:#b7791f; --amber-soft:#fdf3dd;
+  --sans:'Inter','Segoe UI',system-ui,-apple-system,Arial,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Consolas,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#fff;overflow:hidden;font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center center;background:var(--bg);overflow:hidden}
+.slide{position:absolute;inset:0;padding:56px 80px 48px;opacity:0;visibility:hidden;transform:translateX(40px);
+  transition:opacity .55s ease,transform .55s cubic-bezier(.22,.7,.2,1),visibility 0s linear .55s;display:flex;flex-direction:column}
+.slide.active{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+.slide.past{transform:translateX(-40px)}
+.slide::before{content:"";position:absolute;left:0;top:0;bottom:0;width:8px;background:var(--navy)}
+.eyebrow{font:600 13px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin-bottom:10px}
+h1{font-size:68px;font-weight:700;letter-spacing:-.02em;color:var(--navy);line-height:1.05}
+h2{font-size:38px;font-weight:700;letter-spacing:-.015em;color:var(--navy);line-height:1.15;margin-bottom:6px}
+.sub{font-size:19px;color:var(--mute);line-height:1.5;margin-top:6px}
+.rule{width:56px;height:4px;background:var(--blue);border-radius:2px;margin:16px 0 22px}
+ul.pts{list-style:none;display:flex;flex-direction:column;gap:13px}
+ul.pts li{font-size:20px;line-height:1.45;padding-left:26px;position:relative;color:var(--ink)}
+ul.pts li::before{content:"";position:absolute;left:0;top:.62em;width:9px;height:9px;border-radius:2px;background:var(--blue)}
+b{font-weight:600}
+.cols{display:flex;gap:36px;flex:1;min-height:0}
+.col{flex:1;min-width:0}
+.card{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:20px 24px}
+.card.blue{background:var(--blue-soft);border-color:#c8dbf7}
+.card.green{background:var(--green-soft);border-color:#bfe3cd}
+.card.red{background:var(--red-soft);border-color:#f2c4be}
+.card.amber{background:var(--amber-soft);border-color:#efd9a3}
+.card h4{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:600;margin-bottom:8px}
+.mono{font-family:var(--mono)}
+.badge{display:inline-block;font:600 12px var(--sans);padding:4px 12px;border-radius:99px;background:var(--blue-soft);color:var(--blue);margin-right:8px}
+.badge.g{background:var(--green-soft);color:var(--green)}
+pre.code{font:500 15.5px/1.6 var(--mono);background:#f6f8fb;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:10px;padding:18px 22px;color:#1d2a3d;overflow:hidden;white-space:pre;tab-size:4}
+.k{color:#7a3db8}.c{color:#6b7a8f;font-style:italic}.n{color:#b3541e}.f{color:#1f5fbf}
+table{border-collapse:collapse;width:100%;font-size:19px}
+th{font:600 13px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);text-align:left;padding:12px 16px;border-bottom:2px solid var(--navy)}
+td{padding:14px 16px;border-bottom:1px solid var(--line)}
+td.hl,th.hl{background:var(--blue-soft)}
+.stat{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 18px;min-width:150px}
+.stat b{display:block;font-size:30px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.stats{display:flex;gap:14px;flex-wrap:wrap}
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.step{background:var(--blue-soft);border:1px solid #c8dbf7;color:var(--navy);font-weight:600;font-size:16px;padding:9px 16px;border-radius:8px}
+.arrow{color:var(--blue);font-size:20px}
+/* title */
+.title-slide{justify-content:center}
+.title-slide .tag{font-size:16px;color:var(--mute);margin-top:18px}
+.members{display:flex;gap:20px;margin-top:34px}
+.member{border:1px solid var(--line);border-radius:12px;padding:16px 26px;background:var(--soft)}
+.member .nm{font-size:24px;font-weight:600;color:var(--navy)}
+.member .rl{font-size:14px;color:var(--mute);margin-top:2px}
+.uni{margin-top:30px;font-size:16px;color:var(--mute);line-height:1.6}
+/* race */
+.barrow{margin-bottom:14px}
+.barrow .lab{font-size:15px;font-weight:600;margin-bottom:5px;display:flex;justify-content:space-between}
+.track{height:30px;background:#eaeef4;border-radius:7px;overflow:hidden}
+.track i{display:block;height:100%;min-width:4px;border-radius:7px;transition:width .45s ease}
+input[type=range]{width:100%;accent-color:var(--blue);margin:6px 0 14px}
+button.btn{font:600 14px var(--sans);background:var(--blue);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer}
+button.btn:hover{background:#184c99}
+a.weblink{display:inline-block;font:600 18px var(--sans);background:var(--navy);color:#fff;text-decoration:none;border-radius:10px;padding:13px 30px;cursor:pointer}
+a.weblink:hover{background:var(--blue)}
+/* start overlay + controls */
+#start{position:fixed;inset:0;z-index:50;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:opacity .5s ease}
+#start.hide{opacity:0;pointer-events:none}
+#start h3{font-size:44px;color:var(--navy);font-weight:700;letter-spacing:-.01em}
+#start p{margin-top:14px;font-size:18px;color:var(--mute)}
+#start .go{margin-top:30px;background:var(--navy);color:#fff;font-weight:600;font-size:17px;padding:14px 34px;border-radius:10px}
+#nav{position:fixed;right:18px;bottom:16px;z-index:20;display:flex;gap:8px;opacity:0;transition:opacity .3s}
+body.moving #nav{opacity:1}
+#nav button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--navy);font-size:18px;cursor:pointer;box-shadow:0 2px 8px rgba(15,27,45,.12)}
+#nav button:hover{background:var(--blue-soft)}
+#progress{position:fixed;left:0;bottom:0;height:3px;background:var(--blue);z-index:20;transition:width .5s ease}
+body{cursor:default}body.idle{cursor:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="start">
+  <h3>MerkleGuard</h3>
+  <p>Merkle Tree Data Integrity Verifier</p>
+  <div class="go">Click or press Enter to start in full screen</div>
+  <p style="font-size:14px;margin-top:18px">Navigate with arrow keys, Space or the on-screen arrows. Esc exits full screen.</p>
+</div>
+
+<div id="stage">
+
+<!-- 1 TITLE -->
+<section class="slide title-slide">
+  <div class="eyebrow">CSC-232 Analysis of Algorithms &middot; AoA-Fall-7</div>
+  <h1>MerkleGuard</h1>
+  <h2 style="font-weight:500;font-size:30px;color:var(--ink);margin-top:10px">Web-Based Merkle Tree Data Integrity Verifier</h2>
+  <div class="rule"></div>
+  <p class="sub" style="font-size:22px;color:var(--navy);margin-top:0">&ldquo;Has my file been tampered with, and where?&rdquo;</p>
+  <div class="members">
+    <div class="member"><div class="nm">Asad Ullah Khan</div><div class="rl">Group Member</div></div>
+    <div class="member"><div class="nm">Allah Ditta</div><div class="rl">Group Member</div></div>
+  </div>
+  <div class="uni">Namal University Mianwali</div>
+</section>
+
+<!-- 2 SCENARIO -->
+<section class="slide">
+  <div class="eyebrow">The Problem</div>
+  <h2>A real-life scenario: the exam results file</h2>
+  <div class="rule"></div>
+  <div class="cols">
+    <div class="col">
+      <ul class="pts">
+        <li><b>Monday:</b> the exam office builds the tree for results.csv (800 students) and saves the 64-character Merkle root, the seal.</li>
+        <li><b>Wednesday:</b> someone secretly changes Asad's marks from 52 to 82.</li>
+        <li><b>Friday:</b> rebuild and compare. If the roots differ, find the block.</li>
+        <li>The tool <b>detects</b> changes, it does not prevent them, so the root must be kept somewhere trusted.</li>
+      </ul>
+    </div>
+    <div class="col" style="display:flex;flex-direction:column;gap:16px;justify-content:center">
+      <div class="card red"><h4>One hash of the whole file</h4><p style="font-size:19px;line-height:1.5">Says <b>that</b> the file changed, but not <b>where</b>. You would have to check all 800 rows.</p></div>
+      <div class="card green"><h4>Merkle tree</h4><p style="font-size:19px;line-height:1.5">Finds the exact changed block by following only the differing half, about <b>log n</b> steps.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 CORE IDEA -->
+<section class="slide">
+  <div class="eyebrow">The Core Idea</div>
+  <h2>From file to one root hash</h2>
+  <div class="rule"></div>
+  <div class="flow" style="margin-bottom:16px">
+    <span class="step">File</span><span class="arrow">&rarr;</span>
+    <span class="step">Blocks</span><span class="arrow">&rarr;</span>
+    <span class="step">SHA-256 per block</span><span class="arrow">&rarr;</span>
+    <span class="step">Combine pairs upward</span><span class="arrow">&rarr;</span>
+    <span class="step">One root</span>
+  </div>
+  <div class="cols">
+    <div class="col" style="flex:1.25"><div class="card" style="padding:8px"><svg id="svgIdea" viewBox="0 0 640 270" style="width:100%;display:block"></svg></div></div>
+    <div class="col">
+      <ul class="pts" style="gap:12px">
+        <li>SHA-256 always gives 256 bits, or <b>64 hex characters</b>, for any file type or size.</li>
+        <li>A parent hash depends on everything below it, so <b>any change reaches the root</b>.</li>
+        <li>An odd node is <b>promoted</b> unchanged, not duplicated.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 4 CODE 1 -->
+<section class="slide">
+  <div class="eyebrow">Building the tree and the recurrence</div>
+  <h2>Bottom-up construction</h2>
+  <div class="rule" style="margin-bottom:16px"></div>
+  <div class="cols">
+    <div class="col" style="flex:1.45"><ul class="pts" style="gap:16px">
+      <li><b>Step 1, leaves:</b> hash every block on its own, with a 0x00 label in front.</li>
+      <li><b>Step 2, pairs:</b> join each two neighbouring hashes and hash them, with a 0x01 label in front.</li>
+      <li><b>Step 3, odd node:</b> if a level has an odd number of nodes, the last one is promoted unchanged, with no extra hash and no copy.</li>
+      <li><b>Step 4, repeat</b> level by level until one hash is left. That hash is the Merkle root.</li>
+      <li>It is built <b>bottom-up</b> because a parent needs its children's hashes first.</li>
+    </ul></div>
+    <div class="col" style="display:flex;flex-direction:column;gap:14px">
+      <div class="card blue"><h4>Recurrence</h4><p style="font-size:20px;line-height:1.5"><b style="font-family:var(--sans)">T(n) = 2T(n/2) + &Theta;(1)</b><br>Master theorem, case 1: <b>&Theta;(n)</b></p></div>
+      <div class="card"><h4>Hash count</h4><p style="font-size:18px;line-height:1.5">n leaves + (n&minus;1) internal = <b>2n &minus; 1</b><br>13 hashes for n = 7</p></div>
+      <div class="card"><h4>Height</h4><p style="font-size:18px">&lceil;log&#8322; n&rceil;</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 BRUTE VS MERKLE -->
+<section class="slide">
+  <div class="eyebrow">Finding the Tamper</div>
+  <h2>Brute force versus Merkle tree</h2>
+  <div class="rule"></div>
+  <table>
+    <tr><th></th><th>Brute force</th><th class="hl">Merkle tree</th></tr>
+    <tr><td><b>Method</b></td><td>Compare every block hash</td><td class="hl">Compare roots, then only the differing half</td></tr>
+    <tr><td><b>Time</b></td><td>O(n)</td><td class="hl">O(k log n)</td></tr>
+    <tr><td><b>7 blocks</b></td><td>7 comparisons</td><td class="hl">7 comparisons</td></tr>
+    <tr><td><b>1,188 blocks (large file)</b></td><td>1,188 comparisons</td><td class="hl"><b>about 23 comparisons</b></td></tr>
+  </table>
+  <div class="cols" style="margin-top:26px;flex:0 0 auto">
+    <div class="col card"><h4>Pruning</h4><p style="font-size:18px;line-height:1.5">Matching subtrees are skipped without being read.</p></div>
+    <div class="col card amber"><h4>Honest point</h4><p style="font-size:18px;line-height:1.5">At 7 blocks both cost the same. The advantage shows on large files.</p></div>
+    <div class="col card"><h4>Example</h4><p style="font-size:18px;line-height:1.5">A dean checking one bad record among 800 does not re-read all of them.</p></div>
+  </div>
+</section>
+
+<!-- 6 CODE 2 -->
+<section class="slide">
+  <div class="eyebrow">Divide and conquer</div>
+  <h2>Recursive LOCATE-TAMPER</h2>
+  <div class="rule" style="margin-bottom:16px"></div>
+  <div class="cols">
+    <div class="col" style="flex:1.4"><ul class="pts" style="gap:16px">
+      <li><b>Compare</b> the same node in both trees, starting at the root.</li>
+      <li><b>Same hash:</b> the whole subtree below is identical, so it is skipped (pruned).</li>
+      <li><b>Different hash:</b> go down into both children and repeat.</li>
+      <li><b>Reached a block:</b> if its hash differs, that block is reported as modified.</li>
+      <li>Each step discards a whole matching subtree, so the search is <b>divide and conquer</b>.</li>
+    </ul></div>
+    <div class="col" style="display:flex;flex-direction:column;gap:14px">
+      <div class="card blue"><h4>Recursion tree (one change)</h4><p style="font-size:18px;line-height:1.55">Constant 2 comparisons per level over log n levels:<br><b style="font-family:var(--sans)">T(n) = T(n/2) + &Theta;(1) = &Theta;(log n)</b></p></div>
+      <div class="card"><h4>Complexity</h4><p style="font-size:18px;line-height:1.6">k changes: <b>O(k log n)</b><br>Stack space: <b>O(log n)</b><br>Worst case: <b>O(n)</b></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 RACE -->
+<section class="slide">
+  <div class="eyebrow">Live Comparison</div>
+  <h2>Race: linear scan against tree search</h2>
+  <div class="rule" style="margin-bottom:14px"></div>
+  <div class="cols">
+    <div class="col card" style="flex:.8;align-self:flex-start">
+      <h4>Blocks n = <span id="nv" style="color:var(--blue)"></span></h4>
+      <input type="range" id="nn" min="3" max="24" value="10" aria-label="Exponent of n">
+      <h4>Tampered blocks k = <span id="kv" style="color:var(--blue)"></span></h4>
+      <input type="range" id="kk" min="1" max="16" value="2" aria-label="Tampered blocks">
+      <button class="btn" id="reroll">Pick new random positions</button>
+    </div>
+    <div class="col" style="flex:1.2">
+      <h4 style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-bottom:12px">Measured comparisons (actual search runs)</h4>
+      <div class="barrow"><div class="lab"><span>Brute force</span><span id="bbt"></span></div><div class="track"><i id="bb" style="background:var(--red)"></i></div></div>
+      <div class="barrow"><div class="lab"><span>Merkle search</span><span id="mbt"></span></div><div class="track"><i id="mb" style="background:var(--blue)"></i></div></div>
+      <div class="card green" style="margin-top:14px;padding:14px 20px"><p id="sp8" style="font-size:18px;line-height:1.5"></p></div>
+      <p style="font-size:13px;color:var(--mute);margin-top:8px">Bars use a log scale so both stay visible.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 PROOF -->
+<section class="slide">
+  <div class="eyebrow">Proof of Membership</div>
+  <h2>Is this row really in the official file?</h2>
+  <div class="rule"></div>
+  <div class="cols">
+    <div class="col">
+      <p class="sub" style="margin:0 0 16px;color:var(--ink)">The dean asks: &ldquo;Is Asad's row really in the official file?&rdquo;</p>
+      <ul class="pts">
+        <li>The office sends <b>one block plus about log n sibling hashes</b>, not the whole file.</li>
+        <li>The dean's side recomputes upward and compares with the trusted root.</li>
+        <li><b>VALID</b> if it matches, <b>INVALID</b> if even one character is different.</li>
+      </ul>
+    </div>
+    <div class="col" style="display:flex;flex-direction:column;gap:16px;justify-content:center">
+      <div class="stats">
+        <div class="stat"><b>1,188</b><span>blocks in the file</span></div>
+        <div class="stat"><b>~11</b><span>hashes sent</span></div>
+      </div>
+      <div class="card blue"><h4>Why</h4><p style="font-size:18px;line-height:1.5">One sibling hash per level is enough to rebuild the path to the root. Proof size equals the tree height, <b>O(log n)</b>.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 UPDATE -->
+<section class="slide">
+  <div class="eyebrow">Updating One Block</div>
+  <h2>An official correction, without a full rebuild</h2>
+  <div class="rule"></div>
+  <p class="sub" style="margin:0 0 18px;color:var(--ink)">Scenario: the exam office officially corrects one student's mark.</p>
+  <div class="cols">
+    <div class="col"><ul class="pts">
+      <li>Recompute only the leaf and its ancestors (<b>log n hashes</b>), not the whole tree.</li>
+      <li>The result is a <b>new root</b> that must be saved and shared.</li>
+      <li>The tool cannot tell an authorized edit from a malicious one, which is why the root must be trusted.</li>
+    </ul></div>
+    <div class="col" style="display:flex;flex-direction:column;gap:14px;justify-content:center">
+      <div class="card red"><h4>Full rebuild</h4><p style="font-size:30px;font-weight:700;color:var(--red)">&Theta;(n)</p></div>
+      <div class="card green"><h4>Path update</h4><p style="font-size:30px;font-weight:700;color:var(--green)">O(log n)</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 CLOSING -->
+<section class="slide">
+  <div class="eyebrow">Security, Real-World Use and Conclusion</div>
+  <h2>Design choices that keep the tree trustworthy</h2>
+  <div class="rule"></div>
+  <div class="cols">
+    <div class="col"><ul class="pts" style="gap:12px">
+      <li><b>Domain separation:</b> leaves use 0x00 and internal nodes 0x01, so an internal node cannot pass as a block (RFC 6962 scheme).</li>
+      <li><b>No duplication</b> of odd nodes, and hashes are combined as raw 32-byte values.</li>
+      <li><b>Two implementations:</b> JavaScript for the web app and C++ for the command line, with NIST SHA-256 test vectors.</li>
+      <li>Accounts and saved work live in a private Supabase account with row-level security.</li>
+    </ul></div>
+    <div class="col" style="display:flex;flex-direction:column;gap:12px">
+      <div class="card"><h4>Used in the real world</h4><p style="font-size:18px;line-height:1.5">Bitcoin and Ethereum, Git, IPFS and torrents, Certificate Transparency.</p></div>
+      <div class="card blue"><h4>Conclusion</h4><p style="font-size:18px;line-height:1.5">Merkle trees turn a linear problem into a logarithmic one, using hashing, divide and conquer, recurrences and trees.</p></div>
+
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
+    <p style="font-size:34px;font-weight:700;color:var(--navy)">Questions?</p>
+    <a class="weblink" href="https://asad1921.github.io/merkleguard/" target="_blank" rel="noopener noreferrer">View Website &rarr;</a>
+  </div>
+</section>
+
+</div>
+
+<div id="nav"><button id="prev" aria-label="Previous slide">&larr;</button><button id="next" aria-label="Next slide">&rarr;</button></div>
+<div id="progress"></div>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const stage=$('stage'),slides=[...stage.querySelectorAll('.slide')];
+let cur=0;
+
+/* scale 16:9 stage to any screen */
+function fit(){const s=Math.min(innerWidth/1280,innerHeight/720);stage.style.transform='translate(-50%,-50%) scale('+s+')';}
+addEventListener('resize',fit);fit();
+
+/* navigation */
+function show(i){
+  i=Math.max(0,Math.min(slides.length-1,i));cur=i;
+  slides.forEach((s,j)=>{s.classList.toggle('active',j===i);s.classList.toggle('past',j<i);});
+  $('progress').style.width=((i+1)/slides.length*100)+'%';
+}
+show(0);
+$('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
+addEventListener('keydown',e=>{
+  if(!$('start').classList.contains('hide')){if(e.key==='Enter'||e.key===' '||e.key.startsWith('Arrow')){e.preventDefault();begin();}return;}
+  if(e.key==='Enter'&&document.activeElement&&document.activeElement.classList.contains('weblink'))return;
+  if(['ArrowRight','ArrowDown','PageDown',' ','Enter'].includes(e.key)){e.preventDefault();show(cur+1);}
+  else if(['ArrowLeft','ArrowUp','PageUp','Backspace'].includes(e.key)){e.preventDefault();show(cur-1);}
+  else if(e.key==='Home')show(0);else if(e.key==='End')show(slides.length-1);
+  else if(e.key==='f'||e.key==='F')toggleFS();
+});
+let tx=null;
+addEventListener('touchstart',e=>{tx=e.touches[0].clientX;},{passive:true});
+addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)show(cur+(d<0?1:-1));tx=null;});
+
+/* full screen: browsers require a user action, so it starts on the first click or key */
+function toggleFS(){const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else if(d.requestFullscreen)d.requestFullscreen().catch(()=>{});}
+function begin(){
+  const d=document.documentElement;
+  if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{});
+  $('start').classList.add('hide');
+}
+$('start').addEventListener('click',begin);
+
+/* controls appear on mouse move, cursor hides when idle */
+let idle;
+addEventListener('mousemove',()=>{document.body.classList.add('moving');document.body.classList.remove('idle');clearTimeout(idle);idle=setTimeout(()=>{document.body.classList.remove('moving');document.body.classList.add('idle');},2200);});
+
+/* simple C++ syntax colouring */
+document.querySelectorAll('pre[data-code]').forEach(pre=>{
+  const kw=/\b(for|if|else|return|void|const|size_t)\b/g;
+  pre.innerHTML=pre.innerHTML.split('\n').map(l=>{
+    let code=l,com='';const ix=l.indexOf('//');
+    if(ix>-1){code=l.slice(0,ix);com='<span class="c">'+l.slice(ix)+'</span>';}
+    code=code.replace(kw,'<span class="k">$1</span>').replace(/\b(\d+)\b/g,'<span class="n">$1</span>');
+    return code+com;
+  }).join('\n');
+});
+
+/* slide 3: tree illustration (8 blocks) */
+(function(){
+  const svg=$('svgIdea');let s='';const W=640,lv=[8,4,2,1],yy=[225,160,95,30];
+  const xs=[[]];for(let i=0;i<8;i++)xs[0].push(40+i*80);
+  for(let l=1;l<4;l++){xs[l]=[];for(let i=0;i<lv[l];i++)xs[l].push((xs[l-1][2*i]+xs[l-1][2*i+1])/2);}
+  for(let l=1;l<4;l++)for(let i=0;i<lv[l];i++)[2*i,2*i+1].forEach(c=>{s+=`<line x1="${xs[l][i]}" y1="${yy[l]+22}" x2="${xs[l-1][c]}" y2="${yy[l-1]}" stroke="#b9c5d8" stroke-width="1.5"/>`;});
+  for(let l=0;l<4;l++)for(let i=0;i<lv[l];i++){
+    const root=l===3,w=root?96:56,fill=root?'#12305c':(l===0?'#e8f0fc':'#fff'),stroke=root?'#12305c':'#1f5fbf',tc=root?'#fff':'#12305c';
+    const t=l===0?'B'+i:root?'Root':'H'+l+'.'+i;
+    s+=`<rect x="${xs[l][i]-w/2}" y="${yy[l]}" width="${w}" height="${root?30:24}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/><text x="${xs[l][i]}" y="${yy[l]+(root?20:16)}" text-anchor="middle" font-family="Inter,Arial" font-size="${root?14:12}" font-weight="600" fill="${tc}">${t}</text>`;
+  }
+  s+=`<text x="${W/2}" y="262" text-anchor="middle" font-family="Inter,Arial" font-size="12" fill="#5b6678">8 blocks &#8594; 4 pairs &#8594; 2 pairs &#8594; 1 root</text>`;
+  svg.innerHTML=s;
+})();
+
+/* slide 7: race (measured by running the real divide-and-conquer search) */
+let pos8=[];
+function search8(n,ks){
+  const t=ks.slice().sort((a,b)=>a-b);let c=0;
+  function has(lo,hi){let a=0,b=t.length;while(a<b){const m=(a+b)>>1;if(t[m]<lo)a=m+1;else b=m;}return a<t.length&&t[a]<hi;}
+  (function rec(lo,hi){c++;if(!has(lo,hi))return;if(hi-lo<=1)return;const mid=lo+Math.ceil((hi-lo)/2);rec(lo,mid);rec(mid,hi);})(0,n);
+  return c;
+}
+function roll8(){const n=Math.pow(2,+$('nn').value),k=Math.min(+$('kk').value,n),s=new Set();while(s.size<k)s.add(Math.floor(Math.random()*n));pos8=[...s];}
+function u8(){
+  const n=Math.pow(2,+$('nn').value),k=Math.min(+$('kk').value,n);
+  if(pos8.length!==k||pos8.some(x=>x>=n))roll8();
+  const brute=n,mer=search8(n,pos8),mx=Math.log(Math.pow(2,24)+1);
+  $('nv').textContent=n.toLocaleString();$('kv').textContent=k;
+  $('bb').style.width=(Math.log(brute+1)/mx*100)+'%';$('mb').style.width=(Math.log(mer+1)/mx*100)+'%';
+  $('bbt').textContent=brute.toLocaleString()+' comparisons';
+  $('mbt').textContent=mer.toLocaleString()+' comparisons';
+  $('sp8').innerHTML='Merkle makes about <b>'+(brute/mer).toLocaleString(undefined,{maximumFractionDigits:1})+'x</b> fewer comparisons (roughly 2 &times; k &times; log&#8322;n = '+Math.round(2*k*Math.log2(n)).toLocaleString()+' at most).';
+}
+$('nn').addEventListener('input',u8);$('kk').addEventListener('input',u8);
+$('reroll').onclick=()=>{roll8();u8();};
+['nn','kk','reroll'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')&&id!=='reroll')e.stopPropagation();}));
+u8();
+})();
+</script>
+</body>
+</html>
