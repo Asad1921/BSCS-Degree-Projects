@@ -1,0 +1,342 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+const int MAX = 10;
+const int LIMIT = 10000;
+const int MAX_SEGMENTS = MAX * LIMIT + MAX;
+
+struct Process {
+    char id[8];
+    int at, bt, pr, rem;
+    int ct, tat, wt, rt;
+    int done, queued;
+};
+
+Process p[MAX];
+int n, quantum;
+int readyQueue[MAX], head, count;
+static int segId[MAX_SEGMENTS], segStart[MAX_SEGMENTS], segEnd[MAX_SEGMENTS];
+static int segCount;
+int avgWt, avgTat, avgRt, utilization, throughput;
+
+static int isSpace(int c) {
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r' ||
+           c == '\v' || c == '\f';
+}
+
+int readInt(const char *prompt, int low, int high) {
+    while (true) {
+        printf("%s", prompt);
+        fflush(stdout);
+        int c;
+        do {
+            c = getchar();
+        } while (isSpace(c));
+        if (c == EOF)
+            exit(0);
+
+        int negative = (c == '-');
+        if (c == '+' || c == '-')
+            c = getchar();
+
+        int value = 0, digits = 0, invalid = 0;
+        while (c != EOF && !isSpace(c)) {
+            if (c < '0' || c > '9') {
+                invalid = 1;
+            } else {
+                digits = 1;
+                int digit = c - '0';
+                if (value > high / 10 ||
+                    (value == high / 10 && digit > high % 10)) {
+                    invalid = 1;
+                } else if (!invalid) {
+                    value = value * 10 + digit;
+                }
+            }
+            c = getchar();
+        }
+        if (digits && !invalid && (!negative || value == 0) &&
+            value >= low && value <= high)
+            return value;
+
+        printf("Invalid input. Enter a number from %d to %d.\n", low, high);
+        while (c != EOF && c != '\n')
+            c = getchar();
+        if (c == EOF)
+            exit(0);
+    }
+}
+
+void readProcesses() {
+    n = readInt("Number of processes (1-10): ", 1, MAX);
+    for (int i = 0; i < n; i++) {
+        sprintf(p[i].id, "P%d", i + 1);
+        printf("Process %s\n", p[i].id);
+        p[i].at = readInt("  Arrival time: ", 0, LIMIT);
+        p[i].bt = readInt("  Burst time (> 0): ", 1, LIMIT);
+        p[i].pr = readInt("  Priority (smaller = higher): ", 0, LIMIT);
+    }
+}
+
+void resetRun() {
+    for (int i = 0; i < n; i++) {
+        p[i].rem = p[i].bt;
+        p[i].ct = p[i].tat = p[i].wt = 0;
+        p[i].rt = -1;
+        p[i].done = 0;
+        p[i].queued = 0;
+    }
+    segCount = 0;
+    head = 0;
+    count = 0;
+}
+
+void addSegment(int id, int start, int end) {
+    if (end <= start)
+        return;
+    int last = segCount - 1;
+    if (last >= 0 && segId[last] == id && segEnd[last] == start) {
+        segEnd[last] = end;
+    } else {
+        if (segCount >= MAX_SEGMENTS) {
+            printf("Internal error: Gantt chart capacity exceeded.\n");
+            exit(1);
+        }
+        segId[segCount] = id;
+        segStart[segCount] = start;
+        segEnd[segCount] = end;
+        segCount++;
+    }
+}
+
+static int roundRatio(unsigned long long numerator, unsigned long long denominator) {
+    if (denominator == 0)
+        return 0;
+    unsigned long long whole = numerator / denominator;
+    unsigned long long remainder = numerator % denominator;
+    if (remainder > denominator - remainder ||
+        (remainder == denominator - remainder && whole % 2 != 0))
+        whole++;
+    return (int)whole;
+}
+
+void calculate() {
+    unsigned long long totalWt = 0, totalTat = 0, totalRt = 0;
+    int totalBurst = 0, lastTime = 0;
+    for (int i = 0; i < n; i++) {
+        p[i].tat = p[i].ct - p[i].at;
+        p[i].wt = p[i].tat - p[i].bt;
+        totalWt += p[i].wt;
+        totalTat += p[i].tat;
+        totalRt += p[i].rt;
+        totalBurst += p[i].bt;
+        if (p[i].ct > lastTime)
+            lastTime = p[i].ct;
+    }
+    avgWt = roundRatio(totalWt * 100ULL, n);
+    avgTat = roundRatio(totalTat * 100ULL, n);
+    avgRt = roundRatio(totalRt * 100ULL, n);
+    utilization = roundRatio((unsigned long long)totalBurst * 10000ULL, lastTime);
+    throughput = roundRatio((unsigned long long)n * 100ULL, lastTime);
+}
+
+int nextArrival() {
+    int earliest = -1;
+    for (int i = 0; i < n; i++)
+        if (!p[i].done && (earliest == -1 || p[i].at < earliest))
+            earliest = p[i].at;
+    return earliest;
+}
+
+int pickNext(int time, int mode) {
+    int best = -1, bestKey = 0;
+    for (int i = 0; i < n; i++) {
+        if (p[i].done || p[i].at > time)
+            continue;
+        int key = p[i].at;
+        if (mode == 1)
+            key = p[i].bt;
+        if (mode == 2)
+            key = p[i].pr;
+        if (best == -1 || key < bestKey ||
+            (key == bestKey && p[i].at < p[best].at)) {
+            best = i;
+            bestKey = key;
+        }
+    }
+    return best;
+}
+
+void runNonPreemptive(int mode) {
+    resetRun();
+    int time = 0, finished = 0;
+    while (finished < n) {
+        int k = pickNext(time, mode);
+        if (k == -1) {
+            int next = nextArrival();
+            addSegment(-1, time, next);
+            time = next;
+            continue;
+        }
+        p[k].rt = time - p[k].at;
+        addSegment(k, time, time + p[k].bt);
+        time += p[k].bt;
+        p[k].ct = time;
+        p[k].done = 1;
+        finished++;
+    }
+    calculate();
+}
+
+void fcfs() {
+    runNonPreemptive(0);
+}
+
+void sjf() {
+    runNonPreemptive(1);
+}
+
+void priorityScheduling() {
+    runNonPreemptive(2);
+}
+
+void push(int k) {
+    if (count >= MAX) {
+        printf("Internal error: ready queue capacity exceeded.\n");
+        exit(1);
+    }
+    readyQueue[(head + count) % MAX] = k;
+    count++;
+}
+
+void addArrivals(int time) {
+    while (true) {
+        int best = -1;
+        for (int i = 0; i < n; i++)
+            if (!p[i].queued && p[i].at <= time &&
+                (best == -1 || p[i].at < p[best].at))
+                best = i;
+        if (best == -1)
+            return;
+        p[best].queued = 1;
+        push(best);
+    }
+}
+
+void roundRobin() {
+    resetRun();
+    int time = 0, finished = 0;
+    addArrivals(time);
+    while (finished < n) {
+        if (count == 0) {
+            int next = nextArrival();
+            addSegment(-1, time, next);
+            time = next;
+            addArrivals(time);
+            continue;
+        }
+        int k = readyQueue[head];
+        head = (head + 1) % MAX;
+        count--;
+        if (p[k].rt == -1)
+            p[k].rt = time - p[k].at;
+        int run = p[k].rem < quantum ? p[k].rem : quantum;
+        addSegment(k, time, time + run);
+        time += run;
+        p[k].rem -= run;
+        addArrivals(time);
+        if (p[k].rem > 0) {
+            push(k);
+        } else {
+            p[k].ct = time;
+            p[k].done = 1;
+            finished++;
+        }
+    }
+    calculate();
+}
+
+void show(const char *name) {
+    printf("\n=== %s ===\n", name);
+    printf("%-6s%-9s%-7s%-12s%-12s%-9s%-9s\n",
+           "PID", "Arrival", "Burst", "Completion", "Turnaround",
+           "Waiting", "Response");
+    for (int i = 0; i < n; i++)
+        printf("%-6s%-9d%-7d%-12d%-12d%-9d%-9d\n", p[i].id,
+               p[i].at, p[i].bt, p[i].ct, p[i].tat, p[i].wt, p[i].rt);
+
+    printf("\nAverage Waiting Time    : %d.%02d", avgWt / 100, avgWt % 100);
+    printf("\nAverage Turnaround Time : %d.%02d", avgTat / 100, avgTat % 100);
+    printf("\nAverage Response Time   : %d.%02d", avgRt / 100, avgRt % 100);
+    printf("\nCPU Utilization         : %d.%02d %%", utilization / 100, utilization % 100);
+    printf("\nThroughput              : %d.%02d process/unit time\n", throughput / 100, throughput % 100);
+
+    printf("\nGantt Chart:\n");
+    for (int start = 0; start < segCount; start += 10) {
+        int stop = start + 10 < segCount ? start + 10 : segCount;
+        for (int s = start; s < stop; s++)
+            printf("| %-6s", segId[s] == -1 ? "IDLE" : p[segId[s]].id);
+        printf("|\n");
+        for (int s = start; s < stop; s++)
+            printf("%-8d", segStart[s]);
+        printf("%d\n", segEnd[stop - 1]);
+    }
+}
+
+void compareAll() {
+    const char *names[4] = {"FCFS", "SJF", "Round Robin", "Priority"};
+    int waiting[4], turnaround[4];
+    quantum = readInt("Time quantum (> 0): ", 1, LIMIT);
+    fcfs();
+    waiting[0] = avgWt;
+    turnaround[0] = avgTat;
+    sjf();
+    waiting[1] = avgWt;
+    turnaround[1] = avgTat;
+    roundRobin();
+    waiting[2] = avgWt;
+    turnaround[2] = avgTat;
+    priorityScheduling();
+    waiting[3] = avgWt;
+    turnaround[3] = avgTat;
+
+    printf("\n=== Comparison ===\n");
+    printf("%-14s%-20s%s\n", "Algorithm", "Avg Waiting", "Avg Turnaround");
+    for (int i = 0; i < 4; i++) {
+        char w[32], t[32];
+        sprintf(w, "%d.%02d", waiting[i] / 100, waiting[i] % 100);
+        sprintf(t, "%d.%02d", turnaround[i] / 100, turnaround[i] % 100);
+        printf("%-14s%-20s%s\n", names[i], w, t);
+    }
+}
+
+int main() {
+    printf("====================================\n");
+    printf(" H-SCHEDULER - HELENOS PROJECT\n");
+    printf(" CPU Scheduling Simulator\n");
+    printf("====================================\n");
+    readProcesses();
+    int choice = 0;
+    while (choice != 6) {
+        printf("\n1. FCFS Scheduling\n2. SJF Scheduling\n3. Round Robin Scheduling\n");
+        printf("4. Priority Scheduling\n5. Compare All Algorithms\n6. Exit\n");
+        choice = readInt("Enter choice: ", 1, 6);
+        if (choice == 1) {
+            fcfs();
+            show("FCFS");
+        } else if (choice == 2) {
+            sjf();
+            show("SJF (Non-preemptive)");
+        } else if (choice == 3) {
+            quantum = readInt("Time quantum (> 0): ", 1, LIMIT);
+            roundRobin();
+            show("Round Robin");
+        } else if (choice == 4) {
+            priorityScheduling();
+            show("Priority (Non-preemptive)");
+        } else if (choice == 5) {
+            compareAll();
+        }
+    }
+    return 0;
+}
