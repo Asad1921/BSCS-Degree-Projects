@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MerkleGuard</title>
+    <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="stylesheet" href="assets/css/dashboard.css">
+    <link rel="stylesheet" href="assets/css/components.css">
+    <link rel="stylesheet" href="assets/css/auth.css">
+</head>
+<body>
+
+<!-- ======================== AUTH SCREEN ======================== -->
+<div id="auth-screen" class="auth-screen" hidden aria-label="Sign in or create account">
+    <div class="auth-container" id="auth-container">
+
+        <!-- Form panel -->
+        <div class="auth-form-panel">
+            <div class="auth-brand">
+                <svg viewBox="0 0 32 32" width="28" height="28" fill="none" aria-hidden="true">
+                    <path d="M16 3L28 8.5V16C28 22.8 22.8 27.6 16 29.5C9.2 27.6 4 22.8 4 16V8.5L16 3Z" stroke="currentColor" stroke-width="2.2"/>
+                    <circle cx="16" cy="11" r="2.2" fill="currentColor"/>
+                    <circle cx="10.5" cy="20" r="2" fill="#06B6D4"/>
+                    <circle cx="21.5" cy="20" r="2" fill="#06B6D4"/>
+                    <path d="M16 13.2L11.5 18.2M16 13.2L20.5 18.2" stroke="#06B6D4" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                <span class="auth-brand-name">MerkleGuard</span>
+            </div>
+
+            <!-- Info banner (injected by JS) -->
+            <div id="auth-info-banner" class="auth-info-banner info-green" hidden role="status" aria-live="polite"></div>
+
+            <!-- Sign In pane -->
+            <div id="auth-pane-signin" class="auth-pane is-active">
+                <h2>Sign in</h2>
+                <div class="auth-field">
+                    <label for="auth-signin-email" class="field-label">Email</label>
+                    <input type="email" id="auth-signin-email" class="text-input" placeholder="you@example.com"
+                           autocomplete="email" autocapitalize="off" spellcheck="false">
+                </div>
+                <div class="auth-field">
+                    <label for="auth-signin-password" class="field-label">Password</label>
+                    <div class="auth-field-row">
+                        <input type="password" id="auth-signin-password" class="text-input" placeholder="Password"
+                               autocomplete="current-password">
+                        <button type="button" class="auth-pw-toggle" id="auth-signin-pw-toggle"
+                                aria-label="Show or hide password" tabindex="-1">
+                            <svg id="auth-signin-eye" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="auth-error" id="auth-signin-error" role="alert" aria-live="assertive"></div>
+                <button type="button" class="btn btn-primary auth-submit-btn" id="auth-signin-btn">Sign in</button>
+                <button type="button" class="auth-link-btn" id="auth-forgot-btn">Forgot password?</button>
+                <button type="button" class="auth-link-btn" id="auth-resend-from-signin-btn" hidden>Resend confirmation email</button>
+            </div>
+
+            <!-- Sign Up pane -->
+            <div id="auth-pane-signup" class="auth-pane">
+                <h2>Create account</h2>
+                <div class="auth-field">
+                    <label for="auth-signup-email" class="field-label">Email</label>
+                    <input type="email" id="auth-signup-email" class="text-input" placeholder="you@example.com"
+                           autocomplete="email" autocapitalize="off" spellcheck="false">
+                </div>
+                <div class="auth-field">
+                    <label for="auth-signup-password" class="field-label">Password</label>
+                    <div class="auth-field-row">
+                        <input type="password" id="auth-signup-password" class="text-input" placeholder="Min 8 characters"
+                               autocomplete="new-password">
+                        <button type="button" class="auth-pw-toggle" id="auth-signup-pw-toggle"
+                                aria-label="Show or hide password" tabindex="-1">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                    <div class="auth-strength-row" id="auth-strength-row" hidden aria-live="polite">
+                        <div class="auth-strength-bars" id="auth-strength-bars">
+                            <span class="auth-strength-bar"></span>
+                            <span class="auth-strength-bar"></span>
+                            <span class="auth-strength-bar"></span>
+                        </div>
+                        <span class="auth-strength-label" id="auth-strength-label"></span>
+                    </div>
+                </div>
+                <div class="auth-field">
+                    <label for="auth-signup-confirm" class="field-label">Confirm password</label>
+                    <input type="password" id="auth-signup-confirm" class="text-input" placeholder="Repeat password"
+                           autocomplete="new-password">
+                </div>
+                <p class="auth-privacy-note">Your files are hashed locally. Datasets are saved to your private cloud account protected by Row Level Security.</p>
+                <div class="auth-error" id="auth-signup-error" role="alert" aria-live="assertive"></div>
+                <button type="button" class="btn btn-primary auth-submit-btn" id="auth-signup-btn">Create account</button>
+            </div>
+
+            <!-- Check your email pane -->
+            <div id="auth-pane-check-email" class="auth-pane">
+                <div class="auth-check-email">
+                    <div class="auth-check-email-icon" aria-hidden="true">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    </div>
+                    <p class="auth-check-email-title">Check your email</p>
+                    <p>We sent a confirmation link to<br><strong class="auth-check-email-addr" id="auth-check-email-addr"></strong></p>
+                    <p class="muted-sm mt-8">Click the link in the email to activate your account, then come back and sign in.</p>
+                    <button type="button" class="btn btn-secondary auth-submit-btn mt-12" id="auth-resend-btn" disabled>
+                        Resend confirmation email
+                    </button>
+                    <div class="auth-cooldown" id="auth-resend-cooldown" aria-live="polite"></div>
+                    <button type="button" class="auth-link-btn mt-8" id="auth-goto-signin-btn">Go to Sign in</button>
+                </div>
+            </div>
+
+            <!-- Forgot password pane -->
+            <div id="auth-pane-forgot" class="auth-pane">
+                <h2>Reset password</h2>
+                <div class="auth-field">
+                    <label for="auth-reset-email" class="field-label">Email</label>
+                    <input type="email" id="auth-reset-email" class="text-input" placeholder="you@example.com"
+                           autocomplete="email" autocapitalize="off">
+                </div>
+                <div class="auth-error" id="auth-reset-error" role="alert" aria-live="assertive"></div>
+                <p class="auth-privacy-note" id="auth-reset-sent-msg" hidden>If an account exists for this email, a reset link has been sent. Check your inbox.</p>
+                <button type="button" class="btn btn-primary auth-submit-btn" id="auth-reset-btn">Send reset link</button>
+                <button type="button" class="auth-link-btn" id="auth-back-signin-btn">Back to Sign in</button>
+            </div>
+
+            <!-- Set new password pane (after PASSWORD_RECOVERY event) -->
+            <div id="auth-pane-new-password" class="auth-pane">
+                <h2>Set new password</h2>
+                <div class="auth-field">
+                    <label for="auth-newpw-password" class="field-label">New password</label>
+                    <input type="password" id="auth-newpw-password" class="text-input" placeholder="Min 8 characters"
+                           autocomplete="new-password">
+                </div>
+                <div class="auth-field">
+                    <label for="auth-newpw-confirm" class="field-label">Confirm new password</label>
+                    <input type="password" id="auth-newpw-confirm" class="text-input" placeholder="Repeat new password"
+                           autocomplete="new-password">
+                </div>
+                <div class="auth-error" id="auth-newpw-error" role="alert" aria-live="assertive"></div>
+                <button type="button" class="btn btn-primary auth-submit-btn" id="auth-newpw-btn">Set password</button>
+            </div>
+        </div>
+
+        <!-- Overlay panel -->
+        <div class="auth-overlay-panel" id="auth-overlay-panel" aria-hidden="true">
+            <div id="auth-overlay-content">
+                <p class="auth-overlay-title" id="auth-overlay-title">Welcome back</p>
+                <p class="auth-overlay-sub" id="auth-overlay-sub">Don't have an account yet?</p>
+                <button type="button" class="auth-overlay-btn" id="auth-overlay-btn">Sign up</button>
+            </div>
+        </div>
+
+    </div>
+    <p style="position:absolute;bottom:14px;font-size:11px;color:rgba(255,255,255,0.3);">CSC-232 Analysis of Algorithms — Namal University Mianwali</p>
+</div>
+
+<!-- ======================== APP SHELL ======================== -->
+<div class="app-shell" id="app-shell" hidden>
+
+    <aside class="sidebar" id="app-sidebar" aria-label="Primary Navigation">
+        <div class="sidebar-brand">
+            <div class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 32 32" width="24" height="24" fill="none">
+                    <path d="M16 3L28 8.5V16C28 22.8 22.8 27.6 16 29.5C9.2 27.6 4 22.8 4 16V8.5L16 3Z" stroke="currentColor" stroke-width="2.2"/>
+                    <circle cx="16" cy="11" r="2.2" fill="currentColor"/>
+                    <circle cx="10.5" cy="20" r="2" fill="#06B6D4"/>
+                    <circle cx="21.5" cy="20" r="2" fill="#06B6D4"/>
+                    <path d="M16 13.2L11.5 18.2M16 13.2L20.5 18.2" stroke="#06B6D4" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <span class="brand-name">MerkleGuard</span>
+                <span class="brand-tagline">Trust Every Block. Verify Every Hash.</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Application navigation">
+            <div class="nav-group-label">Workspace</div>
+            <button type="button" class="nav-item is-active" data-route-link="dashboard">
+                <span class="nav-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+                <span>Dashboard</span>
+            </button>
+            <button type="button" class="nav-item" data-route-link="builder">
+                <span class="nav-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span>
+                <span>Build Tree</span>
+            </button>
+            <button type="button" class="nav-item" data-route-link="integrity">
+                <span class="nav-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                <span>Integrity Check</span>
+            </button>
+            <button type="button" class="nav-item" data-route-link="explorer">
+                <span class="nav-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><line x1="12" y1="7" x2="5" y2="17"/><line x1="12" y1="7" x2="19" y2="17"/></svg></span>
+                <span>Tree Explorer</span>
+            </button>
+            <button type="button" class="nav-item" data-route-link="proof-gen">
+                <span class="nav-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                <span>Proofs</span>
+            </button>
+            <button type="button" class="nav-item" data-route-link="proof-verify">
+                <span class="nav-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>
+                <span>Proof Verifier</span>
+            </button>
+            <button type="button" class="nav-item" data-route-link="updater">
+                <span class="nav-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></span>
+                <span>Update Block</span>
+            </button>
+
+            <div class="nav-group-label">Library</div>
+            <button type="button" class="nav-item" data-route-link="saved-work">
+                <span class="nav-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>
+                <span>My Saved Work</span>
+            </button>
+            <button type="button" class="nav-item" data-route-link="export">
+                <span class="nav-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+                <span>Export</span>
+            </button>
+
+            <div class="nav-group-label">Learn</div>
+            <button type="button" class="nav-item" data-route-link="complexity">
+                <span class="nav-icon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+                <span>Complexity</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-footer"></div>
+    </aside>
+
+    <div class="workspace">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button" class="btn-icon mobile-menu-btn" id="mobile-menu-toggle" aria-label="Open navigation">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
+                <div>
+                    <h1 class="page-title" id="page-title">Dashboard</h1>
+                    <p class="page-subtitle" id="page-subtitle"></p>
+                </div>
+            </div>
+            <div class="topbar-right">
+                <span class="save-indicator" id="cloud-save-indicator" hidden aria-live="polite"></span>
+
+                <!-- User avatar + dropdown -->
+                <div class="auth-user-info" id="topbar-user-info" hidden>
+                    <div style="position:relative;">
+                        <button type="button" class="auth-avatar" id="topbar-avatar-btn" aria-haspopup="true" aria-expanded="false" aria-label="User menu">
+                            <span id="topbar-avatar-initials">?</span>
+                        </button>
+                        <div class="user-menu-dropdown" id="user-menu-dropdown" hidden role="menu">
+                            <div class="user-menu-name" id="user-menu-name"></div>
+                            <div class="user-menu-email" id="user-menu-email"></div>
+                            <button type="button" class="user-menu-item" id="user-menu-profile-btn" role="menuitem">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                Profile
+                            </button>
+                            <button type="button" class="user-menu-item danger" id="user-menu-signout-btn" role="menuitem">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                                Sign out
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" class="btn btn-secondary btn-sm" id="theme-toggle-btn" aria-label="Toggle theme">
+                    <svg id="theme-toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                    <span id="theme-toggle-label">Light</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="main-content">
+
+            <!-- VIEW: DASHBOARD -->
+            <section id="view-dashboard" class="module-view is-active">
+                <div class="kpi-grid">
+                    <article class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Current Merkle Root</span>
+                            <button type="button" class="btn-ghost btn-xs" id="dash-copy-root-btn">Copy</button>
+                        </div>
+                        <div class="kpi-value mono-truncate" id="dash-root-value">—</div>
+                        <div class="kpi-foot" id="dash-root-sub">No dataset processed yet</div>
+                    </article>
+                    <article class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Total Blocks</span>
+                            <span class="badge badge-blue" id="dash-blocksize-badge">1024 B/block</span>
+                        </div>
+                        <div class="kpi-value" id="dash-blocks-value">0</div>
+                        <div class="kpi-foot" id="dash-height-sub">Tree height: —</div>
+                    </article>
+                    <article class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Dataset Size</span>
+                            <span class="badge badge-cyan" id="dash-source-badge">No Input</span>
+                        </div>
+                        <div class="kpi-value" id="dash-size-value">0 B</div>
+                        <div class="kpi-foot" id="dash-dataset-name">Waiting for text or file</div>
+                    </article>
+                    <article class="kpi-card">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Integrity Status</span>
+                            <span class="badge badge-neutral" id="dash-integrity-badge">Idle</span>
+                        </div>
+                        <div class="kpi-value kpi-status-text" id="dash-integrity-value">Not Checked</div>
+                        <div class="kpi-foot" id="dash-integrity-sub">Save a reference tree to compare</div>
+                    </article>
+                </div>
+
+                <!-- First-time hint -->
+                <div class="info-note mb-12" id="dash-first-time-hint" hidden>
+                    <strong>Getting started:</strong> Build a Merkle tree, then find it later in My Saved Work — it syncs across all your browsers.
+                </div>
+
+                <div class="grid-two-col">
+                    <section class="panel">
+                        <div class="panel-header"><div><h2>Quick Actions</h2></div></div>
+                        <div class="quick-actions-grid">
+                            <button type="button" class="action-tile" data-route-link="builder">
+                                <span class="action-tile-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span>
+                                <span class="action-tile-title">Build New Tree</span>
+                                <span class="action-tile-desc">Load text, file, or sample data</span>
+                            </button>
+                            <button type="button" class="action-tile" data-route-link="integrity">
+                                <span class="action-tile-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                                <span class="action-tile-title">Verify / Detect Tamper</span>
+                                <span class="action-tile-desc">Locate modified blocks</span>
+                            </button>
+                            <button type="button" class="action-tile" data-route-link="proof-gen">
+                                <span class="action-tile-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                                <span class="action-tile-title">Generate Proof</span>
+                                <span class="action-tile-desc">Create O(log n) audit path</span>
+                            </button>
+                            <button type="button" class="action-tile" data-route-link="saved-work">
+                                <span class="action-tile-icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg></span>
+                                <span class="action-tile-title">My Saved Work</span>
+                                <span class="action-tile-desc">Open or verify saved datasets</span>
+                            </button>
+                        </div>
+                        <div class="demo-callout">
+                            <div><strong>One-Click Classroom Demo</strong></div>
+                            <button type="button" class="btn btn-primary" id="dash-run-demo-btn">Run Live Tamper Demo</button>
+                        </div>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-header"><div><h2>Session Activity</h2></div></div>
+                        <dl class="telemetry-list">
+                            <div class="telemetry-row"><dt>Datasets Processed</dt><dd id="dash-session-files">0</dd></div>
+                            <div class="telemetry-row"><dt>Reference Tree</dt><dd id="dash-ref-status">None</dd></div>
+                            <div class="telemetry-row"><dt>Hash &amp; Domain Separation</dt><dd><code>SHA-256 (0x00 leaf / 0x01 internal)</code></dd></div>
+                            <div class="telemetry-row"><dt>Odd-Node Rule</dt><dd>Promote unchanged (RFC 6962)</dd></div>
+                            <div class="telemetry-row"><dt>Last Operation</dt><dd id="dash-last-op">Session initialized</dd></div>
+                        </dl>
+                    </section>
+                </div>
+            </section>
+
+            <!-- VIEW: BUILD MERKLE TREE -->
+            <section id="view-builder" class="module-view" hidden>
+                <div class="grid-two-col builder-layout">
+                    <section class="panel">
+                        <div class="panel-header"><div><h2>1. Data Input &amp; Chunking</h2><p class="panel-desc">Provide UTF-8 text, raw binary files, or preset sample datasets.</p></div></div>
+                        <div class="tab-bar" role="tablist" aria-label="Input mode">
+                            <button type="button" class="tab-btn is-active" data-input-tab="text" role="tab" aria-selected="true">Text Input</button>
+                            <button type="button" class="tab-btn" data-input-tab="file" role="tab" aria-selected="false">File Upload</button>
+                            <button type="button" class="tab-btn" data-input-tab="sample" role="tab" aria-selected="false">Sample Data</button>
+                        </div>
+                        <div id="input-pane-text" class="tab-pane is-active">
+                            <label for="builder-text-input" class="field-label">Input Text (UTF-8 bytes)</label>
+                            <textarea id="builder-text-input" class="code-textarea" rows="7" placeholder="Enter text to chunk and hash into a Merkle Tree..."></textarea>
+                            <div class="input-meta-bar">
+                                <span id="builder-text-bytes">0 UTF-8 bytes</span>
+                                <button type="button" class="btn-ghost btn-xs" id="builder-load-4block-text-btn">Insert 4-Block Sample</button>
+                            </div>
+                        </div>
+                        <div id="input-pane-file" class="tab-pane" hidden>
+                            <label for="builder-file-input" class="dropzone" id="builder-dropzone">
+                                <input type="file" id="builder-file-input" class="visually-hidden">
+                                <span class="dropzone-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg></span>
+                                <span class="dropzone-title">Click to select a file or drag &amp; drop</span>
+                                <span class="dropzone-sub" id="builder-file-info">Raw bytes — never uploaded</span>
+                            </label>
+                        </div>
+                        <div id="input-pane-sample" class="tab-pane" hidden>
+                            <label for="builder-sample-select" class="field-label">Choose Demonstration Dataset</label>
+                            <select id="builder-sample-select" class="select-input"></select>
+                            <p class="sample-desc" id="builder-sample-desc"></p>
+                            <button type="button" class="btn btn-secondary btn-sm" id="builder-apply-sample-btn">Load Sample</button>
+                        </div>
+                        <div class="form-row-grid">
+                            <div>
+                                <label for="builder-block-size" class="field-label">Block Size</label>
+                                <select id="builder-block-size" class="select-input">
+                                    <option value="256">256 bytes</option>
+                                    <option value="512">512 bytes</option>
+                                    <option value="1024" selected>1024 bytes (default)</option>
+                                    <option value="2048">2048 bytes</option>
+                                    <option value="4096">4096 bytes</option>
+                                </select>
+                            </div>
+                            <div class="checkbox-align">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="builder-save-ref-cb" checked>
+                                    <span>Store as Reference Tree</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-primary" id="builder-process-btn">Build Merkle Tree</button>
+                            <button type="button" class="btn btn-secondary" id="builder-clear-btn">Clear</button>
+                        </div>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div><h2>2. Construction Output</h2></div>
+                            <button type="button" class="btn btn-secondary btn-sm" data-route-link="explorer">Tree Explorer</button>
+                        </div>
+                        <div class="stat-pills-grid">
+                            <div class="stat-mini"><span class="stat-mini-label">Size</span><strong id="build-stat-size">0 B</strong></div>
+                            <div class="stat-mini"><span class="stat-mini-label">Block Size</span><strong id="build-stat-blocksize">1024 B</strong></div>
+                            <div class="stat-mini"><span class="stat-mini-label">Blocks (n)</span><strong id="build-stat-blocks">0</strong></div>
+                            <div class="stat-mini"><span class="stat-mini-label">Final Block</span><strong id="build-stat-finalblock">0 B</strong></div>
+                            <div class="stat-mini"><span class="stat-mini-label">Height</span><strong id="build-stat-height">0</strong></div>
+                            <div class="stat-mini"><span class="stat-mini-label">SHA-256 / Promoted</span><strong id="build-stat-ops">0 / 0</strong></div>
+                        </div>
+                        <div class="root-result-box">
+                            <div class="root-result-head">
+                                <span class="field-label">Merkle Root (64-char SHA-256)</span>
+                                <button type="button" class="btn-ghost btn-xs" id="builder-copy-root-btn">Copy</button>
+                            </div>
+                            <code class="hash-display" id="builder-root-output">Build a tree to compute the Merkle Root...</code>
+                        </div>
+                        <h3 class="subsection-title mt-12">Tree Levels</h3>
+                        <div id="builder-levels-summary" class="levels-pills-wrap"><span class="muted-sm">No levels yet.</span></div>
+                    </section>
+                </div>
+
+                <section class="panel mt-16">
+                    <div class="panel-header"><div><h2>Blocks &amp; Leaf Hashes</h2></div></div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead><tr><th>Block #</th><th>Size</th><th>Preview</th><th>Leaf Hash</th><th>Actions</th></tr></thead>
+                            <tbody id="builder-blocks-tbody"><tr><td colspan="5" class="table-empty">No blocks yet.</td></tr></tbody>
+                        </table>
+                    </div>
+                </section>
+            </section>
+
+            <!-- VIEW: TREE EXPLORER -->
+            <section id="view-explorer" class="module-view" hidden>
+                <section class="panel explorer-panel">
+                    <div class="explorer-toolbar">
+                        <div class="btn-group-sm">
+                            <button type="button" class="btn btn-secondary btn-sm" id="svg-zoom-in-btn">+ Zoom In</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="svg-zoom-out-btn">- Zoom Out</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="svg-fit-btn">Fit Screen</button>
+                            <button type="button" class="btn btn-secondary btn-sm" id="svg-reset-btn">Reset</button>
+                        </div>
+                        <div class="explorer-controls-right">
+                            <label for="explorer-leaf-select" class="inline-label">Highlight Proof Path:</label>
+                            <select id="explorer-leaf-select" class="select-input select-sm"></select>
+                            <button type="button" class="btn btn-secondary btn-sm" id="explorer-clear-highlight-btn">Clear</button>
+                        </div>
+                    </div>
+                    <div class="tree-legend">
+                        <span class="legend-item"><span class="legend-dot dot-root"></span> Root</span>
+                        <span class="legend-item"><span class="legend-dot dot-internal"></span> Internal (0x01)</span>
+                        <span class="legend-item"><span class="legend-dot dot-promoted"></span> Promoted Odd</span>
+                        <span class="legend-item"><span class="legend-dot dot-leaf"></span> Leaf (0x00)</span>
+                        <span class="legend-item"><span class="legend-dot dot-auth"></span> Auth Path</span>
+                        <span class="legend-item"><span class="legend-dot dot-sibling"></span> Sibling</span>
+                        <span class="legend-item"><span class="legend-dot dot-tamper"></span> Tampered</span>
+                        <span class="legend-item"><span class="legend-dot dot-matched"></span> Matched</span>
+                    </div>
+                    <div class="explorer-split">
+                        <div class="svg-stage-wrap">
+                            <div class="svg-viewport" id="tree-svg-viewport"></div>
+                            <div class="svg-tooltip" id="tree-svg-tooltip" hidden></div>
+                        </div>
+                        <aside class="node-inspector" id="tree-node-inspector">
+                            <h3>Node Inspector</h3>
+                            <p class="muted-sm" id="inspector-hint">Click any node to inspect its hash and details.</p>
+                            <div id="inspector-details" hidden>
+                                <dl class="inspector-dl">
+                                    <dt>Role</dt><dd id="insp-role">—</dd>
+                                    <dt>Position</dt><dd id="insp-pos">—</dd>
+                                    <dt>Block Coverage</dt><dd id="insp-range">—</dd>
+                                    <dt>Promoted</dt><dd id="insp-promoted">—</dd>
+                                    <dt>Full Hash</dt><dd><code class="hash-wrap" id="insp-hash">—</code></dd>
+                                    <dt id="insp-preview-label">Block Preview</dt>
+                                    <dd id="insp-preview" class="preview-box">—</dd>
+                                </dl>
+                                <div class="btn-group-col">
+                                    <button type="button" class="btn btn-secondary btn-sm" id="insp-copy-hash-btn">Copy Hash</button>
+                                    <button type="button" class="btn btn-primary btn-sm" id="insp-gen-proof-btn" hidden>Generate Proof</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" id="insp-update-block-btn" hidden>Update Block</button>
+                                </div>
+                            </div>
+                        </aside>
+                    </div>
+                </section>
+            </section>
+
+            <!-- VIEW: INTEGRITY CHECKER -->
+            <section id="view-integrity" class="module-view" hidden>
+                <div class="grid-two-col">
+                    <section class="panel">
+                        <div class="panel-header">
+                            <div><h2>Reference (Trusted Baseline)</h2></div>
+                            <button type="button" class="btn btn-secondary btn-sm" id="int-use-current-ref-btn">Use Current Tree</button>
+                        </div>
+                        <dl class="telemetry-list">
+                            <div class="telemetry-row"><dt>Dataset</dt><dd id="int-ref-name">None stored</dd></div>
+                            <div class="telemetry-row"><dt>Blocks / Block Size</dt><dd id="int-ref-blocks">—</dd></div>
+                            <div class="telemetry-row"><dt>Reference Root</dt><dd><code class="hash-wrap" id="int-ref-root">—</code></dd></div>
+                        </dl>
+                    </section>
+                    <section class="panel">
+                        <div class="panel-header"><div><h2>Current / Suspect Data</h2></div></div>
+                        <div class="tab-bar" role="tablist">
+                            <button type="button" class="tab-btn is-active" data-int-tab="text">Suspect Text</button>
+                            <button type="button" class="tab-btn" data-int-tab="file">Suspect File</button>
+                        </div>
+                        <div id="int-pane-text" class="tab-pane is-active">
+                            <textarea id="int-suspect-text" class="code-textarea" rows="5" placeholder="Enter suspect text to compare..."></textarea>
+                        </div>
+                        <div id="int-pane-file" class="tab-pane" hidden>
+                            <label for="int-suspect-file" class="dropzone dropzone-compact">
+                                <input type="file" id="int-suspect-file" class="visually-hidden">
+                                <span class="dropzone-title">Select suspect file</span>
+                                <span class="dropzone-sub" id="int-suspect-file-info">Raw bytes compared against reference</span>
+                            </label>
+                        </div>
+                        <div class="btn-group mt-12">
+                            <button type="button" class="btn btn-primary" id="int-compare-btn">Compare &amp; Detect</button>
+                            <button type="button" class="btn btn-secondary" id="int-load-tamper-demo-btn">Load Demo</button>
+                        </div>
+                    </section>
+                </div>
+
+                <section class="panel mt-16" id="int-results-panel" hidden>
+                    <div class="status-banner" id="int-status-banner">
+                        <div class="status-banner-title" id="int-status-title"></div>
+                        <p class="status-banner-desc" id="int-status-desc"></p>
+                    </div>
+                    <div class="comparison-card-grid" id="int-comparison-cards" hidden></div>
+                    <div class="stat-pills-grid mt-12">
+                        <div class="stat-mini"><span class="stat-mini-label">Modifications</span><strong id="int-res-modcount">0</strong></div>
+                        <div class="stat-mini"><span class="stat-mini-label">Merkle Comparisons</span><strong id="int-res-comps">0</strong></div>
+                        <div class="stat-mini"><span class="stat-mini-label">Subtrees Pruned</span><strong id="int-res-pruned">0</strong></div>
+                        <div class="stat-mini"><span class="stat-mini-label">Algorithm</span><strong id="int-res-algo">—</strong></div>
+                    </div>
+                    <div class="btn-group mt-12">
+                        <button type="button" class="btn btn-secondary btn-sm" id="int-highlight-explorer-btn">Highlight in Explorer</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="int-export-report-btn">Export Report (JSON)</button>
+                    </div>
+                    <div class="table-scroll mt-16">
+                        <table class="data-table">
+                            <thead><tr><th>Block #</th><th>Status</th><th>Orig Size</th><th>Cur Size</th><th>Original Hash</th><th>Current Hash</th><th>Actions</th></tr></thead>
+                            <tbody id="int-modified-tbody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </section>
+
+            <!-- VIEW: PROOF GENERATOR -->
+            <section id="view-proof-gen" class="module-view" hidden>
+                <section class="panel">
+                    <div class="panel-header"><div><h2>Generate Merkle Audit Proof</h2></div></div>
+                    <div class="inline-form-row">
+                        <div class="form-field-grow">
+                            <label for="pg-block-select" class="field-label">Select Block Index</label>
+                            <select id="pg-block-select" class="select-input"></select>
+                        </div>
+                        <button type="button" class="btn btn-primary" id="pg-generate-btn">Generate Proof</button>
+                        <button type="button" class="btn btn-secondary" id="pg-export-json-btn" disabled>Export JSON</button>
+                    </div>
+                    <div id="pg-output-area" class="mt-16" hidden>
+                        <div class="stat-pills-grid">
+                            <div class="stat-mini"><span class="stat-mini-label">Block</span><strong id="pg-out-index">—</strong></div>
+                            <div class="stat-mini"><span class="stat-mini-label">Proof Siblings</span><strong id="pg-out-len">—</strong></div>
+                            <div class="stat-mini"><span class="stat-mini-label">ceil(log2 n)</span><strong id="pg-out-bound">—</strong></div>
+                        </div>
+                        <div class="grid-two-col mt-12">
+                            <div class="root-result-box"><span class="field-label">Leaf Hash</span><code class="hash-display" id="pg-out-leaf">—</code></div>
+                            <div class="root-result-box"><span class="field-label">Expected Root</span><code class="hash-display" id="pg-out-root">—</code></div>
+                        </div>
+                        <div class="mt-12"><span class="field-label">Block Preview</span><div class="preview-box" id="pg-out-preview">—</div></div>
+                        <div class="btn-group mt-12">
+                            <button type="button" class="btn btn-secondary btn-sm" id="pg-highlight-btn">Highlight in Explorer</button>
+                            <button type="button" class="btn btn-primary btn-sm" id="pg-send-to-verifier-btn">Send to Verifier</button>
+                        </div>
+                        <h3 class="subsection-title mt-16">Authentication Path</h3>
+                        <div class="table-scroll">
+                            <table class="data-table">
+                                <thead><tr><th>Step</th><th>Level</th><th>Sibling Index</th><th>Side</th><th>Sibling Hash</th></tr></thead>
+                                <tbody id="pg-steps-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </section>
+
+            <!-- VIEW: PROOF VERIFIER -->
+            <section id="view-proof-verify" class="module-view" hidden>
+                <div class="grid-two-col">
+                    <section class="panel">
+                        <div class="panel-header"><div><h2>1. Proof &amp; Expected Root</h2></div></div>
+                        <div class="btn-group mb-12">
+                            <button type="button" class="btn btn-secondary btn-sm" id="pv-load-last-btn">Load Last Proof</button>
+                            <label for="pv-import-file" class="btn btn-secondary btn-sm file-btn-label">Import JSON<input type="file" id="pv-import-file" accept=".json" class="visually-hidden"></label>
+                        </div>
+                        <label for="pv-proof-json" class="field-label">Proof JSON</label>
+                        <textarea id="pv-proof-json" class="code-textarea" rows="8" placeholder='{"merkleRoot": "...", "proofSteps": [...]}'></textarea>
+                        <label for="pv-expected-root" class="field-label mt-12">Expected Root (64-char hex)</label>
+                        <input type="text" id="pv-expected-root" class="text-input mono-input" placeholder="64-character hex SHA-256 root">
+                    </section>
+                    <section class="panel">
+                        <div class="panel-header"><div><h2>2. Block to Verify</h2></div></div>
+                        <div class="tab-bar" role="tablist">
+                            <button type="button" class="tab-btn is-active" data-pv-tab="dataset">From Dataset</button>
+                            <button type="button" class="tab-btn" data-pv-tab="text">Custom Text</button>
+                            <button type="button" class="tab-btn" data-pv-tab="file">Upload File</button>
+                        </div>
+                        <div id="pv-pane-dataset" class="tab-pane is-active">
+                            <label for="pv-dataset-block-select" class="field-label">Select Block</label>
+                            <select id="pv-dataset-block-select" class="select-input"></select>
+                            <div class="preview-box mt-8" id="pv-dataset-block-preview">No active dataset.</div>
+                        </div>
+                        <div id="pv-pane-text" class="tab-pane" hidden>
+                            <label for="pv-custom-text" class="field-label">Candidate Block Text</label>
+                            <textarea id="pv-custom-text" class="code-textarea" rows="5"></textarea>
+                        </div>
+                        <div id="pv-pane-file" class="tab-pane" hidden>
+                            <label for="pv-block-file" class="dropzone dropzone-compact">
+                                <input type="file" id="pv-block-file" class="visually-hidden">
+                                <span class="dropzone-title">Select block file</span>
+                                <span class="dropzone-sub" id="pv-block-file-info">Entire file treated as block bytes</span>
+                            </label>
+                        </div>
+                        <div class="btn-group mt-16"><button type="button" class="btn btn-primary" id="pv-verify-btn">Verify Proof</button></div>
+                    </section>
+                </div>
+                <section class="panel mt-16" id="pv-results-panel" hidden>
+                    <div class="status-banner" id="pv-status-banner">
+                        <div class="status-banner-title" id="pv-status-title"></div>
+                        <p class="status-banner-desc" id="pv-status-desc"></p>
+                    </div>
+                    <div class="grid-two-col mt-12">
+                        <div class="root-result-box"><span class="field-label">Computed Root</span><code class="hash-display" id="pv-res-computed">—</code></div>
+                        <div class="root-result-box"><span class="field-label">Expected Root</span><code class="hash-display" id="pv-res-expected">—</code></div>
+                    </div>
+                    <h3 class="subsection-title mt-16">Step-by-Step Hash Reconstruction</h3>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead><tr><th>Step</th><th>Rule</th><th>Side</th><th>Sibling Hash</th><th>Output Digest</th></tr></thead>
+                            <tbody id="pv-trace-tbody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </section>
+
+            <!-- VIEW: BLOCK UPDATER -->
+            <section id="view-updater" class="module-view" hidden>
+                <section class="panel">
+                    <div class="panel-header"><div><h2>Single-Block Update — O(log n)</h2></div></div>
+                    <div class="grid-two-col">
+                        <div>
+                            <label for="upd-block-select" class="field-label">Select Block to Update</label>
+                            <select id="upd-block-select" class="select-input"></select>
+                            <span class="field-label mt-12">Current Block Preview</span>
+                            <div class="preview-box" id="upd-current-preview">Build a tree first.</div>
+                        </div>
+                        <div>
+                            <label for="upd-new-text" class="field-label">New Block Content (UTF-8)</label>
+                            <textarea id="upd-new-text" class="code-textarea" rows="4" placeholder="Enter replacement content..."></textarea>
+                            <div class="inline-form-row mt-8">
+                                <label for="upd-new-file" class="btn btn-secondary btn-sm file-btn-label">Or Load File<input type="file" id="upd-new-file" class="visually-hidden"></label>
+                                <span class="muted-sm" id="upd-file-badge"></span>
+                            </div>
+                            <div class="btn-group mt-12"><button type="button" class="btn btn-primary" id="upd-apply-btn">Apply O(log n) Update</button></div>
+                        </div>
+                    </div>
+                    <div id="upd-results-area" class="mt-16" hidden>
+                        <div class="stat-pills-grid">
+                            <div class="stat-mini"><span class="stat-mini-label">Hashes Recomputed</span><strong id="upd-res-recomputed">0</strong></div>
+                            <div class="stat-mini"><span class="stat-mini-label">Nodes Preserved</span><strong id="upd-res-preserved">0</strong></div>
+                            <div class="stat-mini"><span class="stat-mini-label">Total Nodes</span><strong id="upd-res-total">0</strong></div>
+                        </div>
+                        <div class="grid-two-col mt-12">
+                            <div class="root-result-box"><span class="field-label">Previous Hash</span><code class="hash-display" id="upd-prev-block-hash">—</code><span class="field-label mt-8">Updated Hash</span><code class="hash-display" id="upd-new-block-hash">—</code></div>
+                            <div class="root-result-box"><span class="field-label">Previous Root</span><code class="hash-display" id="upd-prev-root">—</code><span class="field-label mt-8">Updated Root</span><code class="hash-display" id="upd-new-root">—</code></div>
+                        </div>
+                        <div class="btn-group mt-12"><button type="button" class="btn btn-secondary btn-sm" id="upd-highlight-explorer-btn">Inspect in Tree Explorer</button></div>
+                        <h3 class="subsection-title mt-16">Updated Authentication Path</h3>
+                        <div class="table-scroll"><table class="data-table"><thead><tr><th>Level</th><th>Node</th><th>Action</th><th>Previous Hash</th><th>Updated Hash</th></tr></thead><tbody id="upd-path-tbody"></tbody></table></div>
+                    </div>
+                </section>
+            </section>
+
+            <!-- VIEW: MY SAVED WORK -->
+            <section id="view-saved-work" class="module-view" hidden>
+                <section class="panel">
+                    <div class="panel-header">
+                        <div><h2>My Saved Work</h2><p class="panel-desc">Datasets saved to your private cloud account. Opening re-downloads and rebuilds the tree locally.</p></div>
+                        <button type="button" class="btn btn-secondary btn-sm" id="saved-work-refresh-btn">Refresh</button>
+                    </div>
+
+                    <!-- Toolbar: search, sort, bulk actions -->
+                    <div class="saved-work-toolbar">
+                        <input type="search" id="saved-work-search" class="text-input saved-work-search" placeholder="Search by name..." aria-label="Search saved datasets">
+                        <select id="saved-work-sort" class="select-input select-sm" aria-label="Sort order">
+                            <option value="newest">Newest first</option>
+                            <option value="oldest">Oldest first</option>
+                            <option value="name">Name A-Z</option>
+                        </select>
+                        <button type="button" class="btn btn-secondary btn-sm" id="saved-work-delete-selected-btn" disabled>Delete selected</button>
+                        <button type="button" class="btn btn-danger btn-sm" id="saved-work-delete-all-btn">Delete all</button>
+                    </div>
+
+                    <div id="saved-work-loading" hidden aria-live="polite">
+                        <div class="skeleton-card"><div class="skeleton-line w-75"></div><div class="skeleton-line w-50"></div><div class="skeleton-line w-30"></div></div>
+                        <div class="skeleton-card mt-12"><div class="skeleton-line w-50"></div><div class="skeleton-line w-75"></div></div>
+                    </div>
+
+                    <div id="saved-work-error" hidden role="alert" aria-live="assertive">
+                        <div class="status-banner is-danger">
+                            <div class="status-banner-title">Failed to load saved work</div>
+                            <p class="status-banner-desc" id="saved-work-error-msg"></p>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm mt-12" id="saved-work-retry-btn">Retry</button>
+                    </div>
+
+                    <div id="saved-work-empty" hidden>
+                        <p class="table-empty" style="padding:32px;text-align:center;">No saved work yet. Build a tree to save it here.</p>
+                    </div>
+
+                    <div id="saved-work-list"></div>
+
+                    <!-- Verify file result area -->
+                    <div id="saved-work-verify-area" class="mt-16" hidden>
+                        <h3 class="subsection-title">Verification Result</h3>
+                        <div id="saved-work-verify-result"></div>
+                        <div id="saved-work-verify-diff" class="mt-12"></div>
+                    </div>
+                </section>
+            </section>
+
+            <!-- VIEW: EXPORT -->
+            <section id="view-export" class="module-view" hidden>
+                <div class="grid-two-col">
+                    <section class="panel">
+                        <h2>Download Reports</h2>
+                        <div class="export-cards-list">
+                            <div class="export-item"><div><strong>Merkle Root (JSON)</strong><p class="muted-sm">Root digest, dataset info, timestamp.</p></div><button type="button" class="btn btn-secondary btn-sm" id="exp-root-btn">Download</button></div>
+                            <div class="export-item"><div><strong>Full Tree &amp; Block Hashes (JSON)</strong><p class="muted-sm">All leaf hashes, level counts, promotion stats.</p></div><button type="button" class="btn btn-secondary btn-sm" id="exp-tree-btn">Download</button></div>
+                            <div class="export-item"><div><strong>Last Merkle Proof (JSON)</strong><p class="muted-sm">Sibling hashes and LEFT/RIGHT directions.</p></div><button type="button" class="btn btn-secondary btn-sm" id="exp-proof-btn">Download</button></div>
+                            <div class="export-item"><div><strong>Integrity Report (JSON)</strong><p class="muted-sm">Reference vs current roots and modified blocks.</p></div><button type="button" class="btn btn-secondary btn-sm" id="exp-integrity-btn">Download</button></div>
+                        </div>
+                    </section>
+                    <section class="panel">
+                        <h2>Validate Imported JSON</h2>
+                        <label for="exp-import-file" class="dropzone dropzone-compact">
+                            <input type="file" id="exp-import-file" accept=".json" class="visually-hidden">
+                            <span class="dropzone-title">Upload JSON artifact to validate</span>
+                            <span class="dropzone-sub">Checks structure and SHA-256 hex validity</span>
+                        </label>
+                        <div id="exp-inspect-output" class="mt-12" hidden>
+                            <div class="badge badge-green mb-8" id="exp-inspect-status">Valid JSON</div>
+                            <pre class="json-pre" id="exp-inspect-pre"></pre>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- VIEW: COMPLEXITY ANALYSIS -->
+            <section id="view-complexity" class="module-view" hidden>
+                <section class="panel">
+                    <div class="panel-header"><div><h2>Complexity Summary</h2><p class="panel-desc">n = blocks, N = total bytes, k = modified blocks. Internal hashes are O(1) on 65-byte inputs.</p></div></div>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead><tr><th>Operation</th><th>Time</th><th>Extra Space</th><th>Note</th></tr></thead>
+                            <tbody>
+                                <tr><td>Leaf Hashing</td><td><code>O(N)</code></td><td><code>O(n)</code></td><td>Each byte processed once with 0x00 prefix.</td></tr>
+                                <tr><td>Tree Construction</td><td><code>Theta(n)</code></td><td><code>Theta(n)</code></td><td>Total nodes strictly less than 2n (Master Theorem Case 1).</td></tr>
+                                <tr><td>Generate Proof</td><td><code>O(log n)</code></td><td><code>O(log n)</code></td><td>At most one sibling per level.</td></tr>
+                                <tr><td>Verify Proof</td><td><code>O(log n)</code></td><td><code>O(1)</code></td><td>Single 32-byte accumulator, iterative.</td></tr>
+                                <tr><td>Update One Block</td><td><code>O(log n)</code></td><td><code>O(1)</code></td><td>Only the ancestor path is recomputed.</td></tr>
+                                <tr><td>Locate k Modified Blocks</td><td><code>O(k log n)</code></td><td><code>O(log n)</code></td><td>Matching subtrees pruned immediately.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <div class="grid-two-col mt-16">
+                    <section class="panel">
+                        <h2>Master Theorem (Tree Construction)</h2>
+                        <div class="math-card"><div class="math-formula">T(n) = 2T(n/2) + Theta(1)</div>
+                            <ul class="clean-list">
+                                <li><strong>a = 2</strong> subtrees, <strong>b = 2</strong> shrink factor</li>
+                                <li>Combine cost per node: <code>f(n) = Theta(1)</code></li>
+                                <li>Critical polynomial: <code>n^(log2 2) = n</code></li>
+                                <li>Case 1: <code>f(n) = O(n^(1-eps))</code> for eps=1</li>
+                                <li>Result: <code>T(n) = Theta(n)</code></li>
+                            </ul>
+                        </div>
+                        <div class="math-card mt-12"><div class="math-formula">n + ceil(n/2) + ... + 1 &lt; 2n</div>
+                            <p class="muted-sm">With odd-node promotion, internal levels never exceed ceil(n/2^k). No node is duplicated, so the total is bounded by 2n-1 for power-of-two inputs.</p>
+                        </div>
+                    </section>
+
+                    <section class="panel">
+                        <h2>Brute Force vs Merkle (LOCATE-TAMPER)</h2>
+                        <div class="math-card"><div class="math-formula">Brute Force: O(n)</div><p class="muted-sm">Compares every block hash one by one. For 1 changed block among 1,048,576: 1,048,576 comparisons.</p></div>
+                        <div class="math-card mt-12"><div class="math-formula">Merkle: O(k log n)</div><p class="muted-sm">Checks root first (O(1) if intact). Descends only into mismatching subtrees. For 1 changed block among 1,048,576 (height=20): at most 20 comparisons — 52,428x fewer.</p></div>
+                        <div class="math-card mt-12">
+                            <div class="math-formula">Recursion Tree (per level)</div>
+                            <ul class="clean-list">
+                                <li>Level h (root): 1 comparison</li>
+                                <li>Level h-1: at most 2</li>
+                                <li>Level 0 (leaves): at most k</li>
+                                <li>Total: k x (h+1) comparisons</li>
+                            </ul>
+                        </div>
+                        <h3 class="subsection-title mt-16">Interactive Scaling</h3>
+                        <div class="inline-form-row">
+                            <div class="form-field-grow"><label for="comp-n-input" class="field-label">Number of Blocks (n)</label><input type="number" id="comp-n-input" class="text-input" min="1" max="1000000000" value="1048576"></div>
+                            <button type="button" class="btn btn-secondary" id="comp-preset-1gib-btn">1 GiB / 1 KiB</button>
+                        </div>
+                        <div class="stat-pills-grid mt-12">
+                            <div class="stat-mini"><span class="stat-mini-label">Height ceil(log2 n)</span><strong id="comp-out-height">20</strong></div>
+                            <div class="stat-mini"><span class="stat-mini-label">Max Nodes (&lt;2n)</span><strong id="comp-out-nodes">2,097,151</strong></div>
+                            <div class="stat-mini"><span class="stat-mini-label">Max Proof Size</span><strong id="comp-out-proofbytes">640 B</strong></div>
+                            <div class="stat-mini"><span class="stat-mini-label">Verify Hash Ops</span><strong id="comp-out-verifyops">21 hashes</strong></div>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- VIEW: PROFILE -->
+            <section id="view-profile" class="module-view" hidden>
+                <div class="grid-two-col">
+                    <section class="panel">
+                        <h2>Profile</h2>
+
+                        <div class="profile-section">
+                            <p class="profile-section-title">Display Name</p>
+                            <div class="inline-form-row">
+                                <div class="form-field-grow"><input type="text" id="profile-display-name" class="text-input" placeholder="Your display name" autocomplete="name"></div>
+                                <button type="button" class="btn btn-secondary" id="profile-save-name-btn">Save</button>
+                            </div>
+                        </div>
+
+                        <div class="profile-section">
+                            <p class="profile-section-title">Change Email</p>
+                            <div class="inline-form-row">
+                                <div class="form-field-grow"><input type="email" id="profile-new-email" class="text-input" placeholder="New email address" autocomplete="email"></div>
+                                <button type="button" class="btn btn-secondary" id="profile-save-email-btn">Update</button>
+                            </div>
+                            <p class="muted-sm mt-8">A confirmation link will be sent to the new address.</p>
+                        </div>
+
+                        <div class="profile-section">
+                            <p class="profile-section-title">Change Password</p>
+                            <div class="auth-field"><label for="profile-current-pw" class="field-label">Current password</label><input type="password" id="profile-current-pw" class="text-input" autocomplete="current-password"></div>
+                            <div class="auth-field"><label for="profile-new-pw" class="field-label">New password</label><input type="password" id="profile-new-pw" class="text-input" autocomplete="new-password"></div>
+                            <div class="auth-field"><label for="profile-confirm-pw" class="field-label">Confirm new password</label><input type="password" id="profile-confirm-pw" class="text-input" autocomplete="new-password"></div>
+                            <div class="auth-error" id="profile-pw-error" role="alert" aria-live="assertive"></div>
+                            <button type="button" class="btn btn-secondary" id="profile-save-pw-btn">Change Password</button>
+                        </div>
+                    </section>
+
+                    <section class="panel">
+                        <h2>Account Summary</h2>
+                        <div class="profile-section">
+                            <div class="profile-stat-row"><span class="profile-stat-label">Email</span><span class="profile-stat-value" id="profile-stat-email">—</span></div>
+                            <div class="profile-stat-row"><span class="profile-stat-label">Member since</span><span class="profile-stat-value" id="profile-stat-since">—</span></div>
+                            <div class="profile-stat-row"><span class="profile-stat-label">Saved datasets</span><span class="profile-stat-value" id="profile-stat-datasets">—</span></div>
+                            <div class="profile-stat-row"><span class="profile-stat-label">Total storage used</span><span class="profile-stat-value" id="profile-stat-storage">—</span></div>
+                        </div>
+
+                        <div class="profile-section">
+                            <p class="profile-section-title">Delete Account</p>
+                            <p class="muted-sm">Permanently deletes all your datasets, reports, and uploaded files. This cannot be undone.</p>
+                            <div class="type-confirm-wrap" id="profile-delete-confirm-wrap" hidden>
+                                <label>Type <strong>DELETE</strong> to confirm</label>
+                                <input type="text" id="profile-delete-confirm-input" class="text-input mt-8" autocomplete="off">
+                            </div>
+                            <div class="btn-group mt-12">
+                                <button type="button" class="btn btn-danger btn-sm" id="profile-delete-account-btn">Delete my account</button>
+                                <button type="button" class="btn btn-secondary btn-sm" id="profile-delete-cancel-btn" hidden>Cancel</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div id="confirm-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+    <div class="modal-card">
+        <h2 id="confirm-modal-title">Confirm Action</h2>
+        <p id="confirm-modal-message">Are you sure?</p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary" id="confirm-modal-cancel">Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirm-modal-ok">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+<script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
